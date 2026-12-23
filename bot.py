@@ -310,7 +310,12 @@ def tick(state: State, now: datetime) -> None:
         return
     open_, close, fill_target = sess
     if now < open_:
-        return  # between sessions: flat, wait (no stale extended fills)
+        # between sessions: flat, wait (no stale extended fills);
+        # heartbeat every ~30m so a live watchdog is visible in the log
+        if int(now.timestamp()) % 1800 < POLL_SEC:
+            log(f"waiting next session open={open_.isoformat()} "
+                f"seq={state.seq} orders_sent={state.orders_sent}")
+        return
 
     # new session bookkeeping
     key = open_.date().isoformat()
